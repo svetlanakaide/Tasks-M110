@@ -25,9 +25,10 @@ public class SprintController {
         this.sprintService = sprintService;
     }
 
-    // Создать спринт
+    // Создать спринт (только менеджер)
 
     @PostMapping
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<SprintResponse> createSprint(
             @PathVariable Long projectId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -59,9 +60,10 @@ public class SprintController {
         return ResponseEntity.ok(sprintService.getSprintById(projectId, sprintId));
     }
 
-    // Изменить спринт
+    // Изменить спринт (только менеджер)
 
     @PutMapping("/{sprintId}")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<SprintResponse> updateSprint(
             @PathVariable Long projectId,
             @PathVariable Long sprintId,
@@ -69,9 +71,10 @@ public class SprintController {
         return ResponseEntity.ok(sprintService.updateSprint(projectId, sprintId, request));
     }
 
-    // Изменить статус (переиспользуется UpdateSprintRequest)
+    // Изменить статус (переиспользуется UpdateSprintRequest, только менеджер)
 
     @PatchMapping("/{sprintId}/status")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<SprintResponse> updateSprintStatus(
             @PathVariable Long projectId,
             @PathVariable Long sprintId,
@@ -79,9 +82,10 @@ public class SprintController {
         return ResponseEntity.ok(sprintService.updateSprintStatus(projectId, sprintId, request));
     }
 
-    // Удалить спринт
+    // Удалить спринт (только менеджер)
 
     @DeleteMapping("/{sprintId}")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<Void> deleteSprint(
             @PathVariable Long projectId,
             @PathVariable Long sprintId) {
@@ -96,5 +100,13 @@ public class SprintController {
             @PathVariable Long projectId,
             @PathVariable Long sprintId) {
         return ResponseEntity.ok(sprintService.getSprintTasks(projectId, sprintId));
+    }
+
+    @PreAuthorize("@projectAccess.isMember(#projectId, authentication)")
+    @GetMapping("/{sprintId}/board")
+    public ResponseEntity<Map<TaskStatus, List>> getSprintBoard(
+            @PathVariable Long projectId,
+            @PathVariable Long sprintId) {
+        return ResponseEntity.ok(sprintService.getSprintBoard(projectId, sprintId));
     }
 }

@@ -3,7 +3,6 @@ package com.example.demo.controller;
 import com.example.demo.dto.project.CreateProjectRequest;
 import com.example.demo.dto.project.ProjectResponse;
 import com.example.demo.dto.project.UpdateProjectRequest;
-import com.example.demo.dto.sprint.SprintResponse;
 import com.example.demo.dto.task.TaskResponse;
 import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.ProjectService; //todo
@@ -37,6 +36,7 @@ public class ProjectController {
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{id}")
+                .path("/{projectId}")
                 .buildAndExpand(created.id())
                 .toUri();
 
@@ -54,6 +54,8 @@ public class ProjectController {
     // Получить проект
 
     @GetMapping("/{id}")
+    @PreAuthorize("@projectAccess.isMember(#projectId, authentication)")
+    @GetMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> getProject(@PathVariable Long id) {
         return ResponseEntity.ok(projectService.getProjectById(id));
     }
@@ -61,6 +63,8 @@ public class ProjectController {
     // Изменить проект
 
     @PutMapping("/{id}")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
+    @PatchMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable Long id,
             @Valid @RequestBody UpdateProjectRequest request) {
@@ -70,21 +74,33 @@ public class ProjectController {
     // Удалить проект
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProject(@PathVariable Long id) {
-        projectService.deleteProject(id);
+    @PreAuthorize("@projectAccess.isOwnerOrAdmin(#projectId, authentication)")
+    @DeleteMapping("/{projectId}")
+    public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
+        projectService.deleteProject(projectId);
         return ResponseEntity.noContent().build();
     }
 
     // Задачи проекта
 
     @GetMapping("/{id}/tasks")
+    @PreAuthorize("@projectAccess.isMember(#projectId, authentication)")
+    @GetMapping("/{projectId}/tasks")
+    public ResponseEntity<List> getProjectTasks(
+            @PathVariable Long projectId,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) Long sprintId,
+            @RequestParam(required = false) Long assigneeId) {
+        return ResponseEntity.ok(
+                projectService.getProjectTasks(projectId, status, sprintId, assigneeId));
+    }
     public ResponseEntity<List<TaskResponse>> getProjectTasks(@PathVariable Long id) {
         return ResponseEntity.ok(projectService.getProjectTasks(id));
     }
 
     // Спринты проекта
 
-    @GetMapping("/{id}/sprints")
+    @GetMapping("/api/projects/{projectId}/sprints")
     public ResponseEntity<List<SprintResponse>> getProjectSprints(@PathVariable Long id) {
         return ResponseEntity.ok(projectService.getProjectSprints(id));
     }

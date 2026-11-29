@@ -22,9 +22,10 @@ public class ProjectMemberController {
         this.projectMemberService = projectMemberService;
     }
 
-    // Добавить участника
+    // Добавить участника (только менеджер)
 
     @PostMapping
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<ProjectMemberResponse> addMember(
             @PathVariable Long projectId,
             @Valid @RequestBody AddProjectMemberRequest request) {
@@ -38,7 +39,7 @@ public class ProjectMemberController {
 
         return ResponseEntity.created(location).body(created);
     }
-
+    // В сервисе надо прописать проверку на принадлежность поректу.
     // Получить список участников
 
     @GetMapping
@@ -56,9 +57,10 @@ public class ProjectMemberController {
         return ResponseEntity.ok(projectMemberService.getMember(projectId, userId));
     }
 
-    // Изменить роль участника
+    // Изменить роль участника (только менеджер)
 
     @PutMapping("/{userId}/role")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<ProjectMemberResponse> updateMemberRole(
             @PathVariable Long projectId,
             @PathVariable Long userId,
@@ -66,9 +68,10 @@ public class ProjectMemberController {
         return ResponseEntity.ok(projectMemberService.updateMemberRole(projectId, userId, request));
     }
 
-    // Удалить участника
+    // Удалить участника (только менеджер)
 
     @DeleteMapping("/{userId}")
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     public ResponseEntity<Void> removeMember(
             @PathVariable Long projectId,
             @PathVariable Long userId) {
@@ -76,3 +79,13 @@ public class ProjectMemberController {
         return ResponseEntity.noContent().build();
     }
 }
+
+    // Получить свои данные
+    @GetMapping("/me")
+    @PreAuthorize("@projectAccess.isMember(#projectId, authentication)")
+    public ResponseEntity getMyMembership(
+            @PathVariable Long projectId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(
+                projectMemberService.getMember(projectId, userDetails.getUser().getId()));
+    }

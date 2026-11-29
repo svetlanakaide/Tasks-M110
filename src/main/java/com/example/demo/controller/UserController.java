@@ -82,10 +82,17 @@ public class UserController {
     }
 
     @PatchMapping("/{id}/role")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> changeSystemRole(
             @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody ChangeSystemRoleRequest request) {
-        return ResponseEntity.ok(userService.changeSystemRole(id, request));
+
+        if (userDetails.getUser().getId().equals(id)) {
+            throw new IllegalArgumentException("Изменение собственной роли запрещено");
+        }
+
+        return ResponseEntity.ok(userService.changeSystemRole(userDetails.getUser(), id, request));
     }
 
     // Навыки произвольного пользователя
