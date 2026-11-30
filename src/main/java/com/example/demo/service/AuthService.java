@@ -8,7 +8,6 @@ import com.example.demo.entity.User;
 import com.example.demo.enums.SystemRole;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.security.JwtService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,79 +25,53 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
-    private final long accessTokenExpiration;
-
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtService jwtService,
-            @Value("${jwt.access-token-expiration}")
-            long accessTokenExpiration
+            JwtService jwtService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
-        this.accessTokenExpiration = accessTokenExpiration;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByUsername(request.username())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Username is already taken"
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken");
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Email is already registered"
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
 
         User user = new User();
-
         user.setUsername(request.username());
         user.setEmail(request.email());
-        user.setPasswordHash(
-                passwordEncoder.encode(request.password())
-        );
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
 
         // Роль задаётся сервером, а не клиентом.
         user.setSystemRole(SystemRole.USER);
 
-        User savedUser = userRepository.save(user);
-
-        return createAuthResponse(savedUser);
+        return createAuthResponse(userRepository.save(user));
     }
 
     public AuthResponse login(LoginRequest request) {
 
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.username(),
-                            request.password()
-                    )
+                    new UsernamePasswordAuthenticationToken(request.username(), request.password())
             );
         } catch (AuthenticationException exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid username or password"
-            );
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
 
         User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Invalid username or password"
-                        )
-                );
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid username or password"));
 
         return createAuthResponse(user);
     }
@@ -109,47 +82,29 @@ public class AuthService {
         String refreshToken = request.refreshToken();
 
         String username;
-
         try {
             username = jwtService.extractUsername(refreshToken);
         } catch (Exception exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
         }
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Invalid refresh token"
-                        )
-                );
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
 
         if (!jwtService.isRefreshTokenValid(refreshToken, user)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
         }
 
         return createAuthResponse(user);
     }
 
     private AuthResponse createAuthResponse(User user) {
-
-        String accessToken =
-                jwtService.generateAccessToken(user);
-
-        String refreshToken =
-                jwtService.generateRefreshToken(user);
-
         return new AuthResponse(
-                accessToken,
-                refreshToken,
+                jwtService.generateAccessToken(user),
+                jwtService.generateRefreshToken(user),
                 "Bearer",
-                accessTokenExpiration / 1000
+                jwtService.getAccessTokenExpiration() / 1000
         );
     }
 }

@@ -1,6 +1,5 @@
 package com.example.demo.entity;
 
-import com.example.demo.enums.TaskStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,8 +32,9 @@ public class Task {
     @JoinColumn(name = "parent_id")
     private Task parent;
 
-    @Column(name = "status", nullable = false, length = 30)
-    private String status = "TODO";
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private TaskStatus status;
 
     @Column(name = "name", nullable = false, length = 255)
     private String name;

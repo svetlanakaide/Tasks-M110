@@ -27,6 +27,9 @@ public class Recommendation {
     @Column(name = "reason", columnDefinition = "text")
     private String reason;
 
+    @Column(name = "level")
+    private Integer level;
+
     @Column(name = "accepted")
     private Boolean accepted;
 }

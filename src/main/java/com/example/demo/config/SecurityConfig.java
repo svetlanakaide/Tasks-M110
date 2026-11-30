@@ -95,9 +95,6 @@ public class SecurityConfig {
                                 "/api/auth/refresh"
                         ).permitAll()
 
-                        .requestMatchers("/api/admin/**")
-                        .hasRole("ADMIN")
-
                         .anyRequest().authenticated()
                 )
 

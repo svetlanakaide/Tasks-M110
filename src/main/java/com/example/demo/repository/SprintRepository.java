@@ -16,4 +16,6 @@ public interface SprintRepository extends JpaRepository<Sprint, Long> {
             Long projectId,
             SprintStatus status
     );
+
+    boolean existsByProject_IdAndStatus(Long projectId, SprintStatus status);
 }

@@ -1,12 +1,11 @@
 package com.example.demo.dto.task;
 
-import com.example.demo.enums.TaskStatus;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record TaskStatusUpdateRequest(
-
-        @NotNull(message = "требуется статус")
-        TaskStatus status
-
+        @NotBlank(message = "требуется статус")
+        @Size(max = 30, message = "статус не длиннее 30 символов")
+        String status
 ) {
 }

@@ -12,4 +12,6 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     List<Project> findAllByNameContainingIgnoreCase(String name);
 
     boolean existsByNameAndOwner_Id(String name, Long ownerId);
+
+    boolean existsByIdAndOwner_Id(Long id, Long ownerId);
 }

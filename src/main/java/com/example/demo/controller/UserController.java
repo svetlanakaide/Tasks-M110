@@ -2,16 +2,13 @@ package com.example.demo.controller;
 
 import com.example.demo.dto.skill.UserSkillRequest;
 import com.example.demo.dto.skill.UserSkillResponse;
-import com.example.demo.dto.user.ChangePasswordRequest;
-import com.example.demo.dto.user.ChangeSystemRoleRequest;
-import com.example.demo.dto.user.UpdateUserRequest;
-import com.example.demo.dto.user.UserResponse;
-import com.example.demo.dto.user.UserShortResponse;
+import com.example.demo.dto.user.*;
 import com.example.demo.security.CustomUserDetails;
-import com.example.demo.service.UserSkillService; //todo??
-import com.example.demo.service.UserService; //todo
+import com.example.demo.service.UserService;
+import com.example.demo.service.UserSkillService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,18 +26,13 @@ public class UserController {
         this.userSkillService = userSkillService;
     }
 
-    // Список пользователей
-
     @GetMapping
     public ResponseEntity<List<UserShortResponse>> getUsers() {
         return ResponseEntity.ok(userService.getUsers());
     }
 
-    // Профиль текущего пользователя
-
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getMyProfile(
-            @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<UserResponse> getMyProfile(@AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(userService.getMyProfile(userDetails.getUser()));
     }
 
@@ -59,8 +51,6 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    // Навыки текущего пользователя
-
     @GetMapping("/me/skills")
     public ResponseEntity<List<UserSkillResponse>> getMySkills(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -70,13 +60,12 @@ public class UserController {
     @PutMapping("/me/skills")
     public ResponseEntity<List<UserSkillResponse>> updateMySkills(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @Valid @RequestBody List<UserSkillRequest> requests) {
+            @RequestBody List<UserSkillRequest> requests) {
         return ResponseEntity.ok(userSkillService.updateUserSkills(userDetails.getUser().getId(), requests));
     }
 
-    // Профиль произвольного пользователя
-
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == principal.user.id")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         return ResponseEntity.ok(userService.getUserById(id));
     }
@@ -87,15 +76,8 @@ public class UserController {
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody ChangeSystemRoleRequest request) {
-
-        if (userDetails.getUser().getId().equals(id)) {
-            throw new IllegalArgumentException("Изменение собственной роли запрещено");
-        }
-
         return ResponseEntity.ok(userService.changeSystemRole(userDetails.getUser(), id, request));
     }
-
-    // Навыки произвольного пользователя
 
     @GetMapping("/{id}/skills")
     public ResponseEntity<List<UserSkillResponse>> getUserSkills(@PathVariable Long id) {

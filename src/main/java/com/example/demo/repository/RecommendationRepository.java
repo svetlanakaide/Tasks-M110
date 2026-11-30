@@ -5,15 +5,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface RecommendationRepository
-        extends JpaRepository<Recommendation, Long> {
+public interface RecommendationRepository extends JpaRepository<Recommendation, Long> {
 
-    List<Recommendation> findAllByTask_Id(Long taskId);
+    List<Recommendation> findAllByTask_IdOrderByLevelAscIdAsc(Long taskId);
 
-    List<Recommendation> findAllBySuggestedUser_Id(Long userId);
+    List<Recommendation> findAllByTask_IdAndSuggestedUser_Id(Long taskId, Long userId);
 
-    List<Recommendation> findAllBySuggestedUser_IdAndAccepted(
-            Long userId,
-            Boolean accepted
-    );
+    List<Recommendation> findAllByTask_IdAndAcceptedIsNull(Long taskId);
+
+    void deleteAllByTask_IdAndAcceptedIsNull(Long taskId);
 }

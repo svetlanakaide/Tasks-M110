@@ -36,3 +36,5 @@ target/
 *.iml
 
 test-api.ps1
+
+src/test/java/com/example/demo/FullSystemIntegrationTest.java

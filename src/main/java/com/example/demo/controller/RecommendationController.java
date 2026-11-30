@@ -1,9 +1,12 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.recommendation.CreateRecommendationRequest;
 import com.example.demo.dto.recommendation.RecommendationResponse;
 import com.example.demo.security.CustomUserDetails;
-import com.example.demo.service.RecommendationService; //todo
+import com.example.demo.service.RecommendationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -13,6 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks/{taskId}/recommendations")
+@PreAuthorize("@projectAccess.isTaskMember(#taskId, authentication)")
 public class RecommendationController {
 
     private final RecommendationService recommendationService;
@@ -21,7 +25,10 @@ public class RecommendationController {
         this.recommendationService = recommendationService;
     }
 
-    // Мои рекомендации (ВАЖНО: объявлен ДО /{recommendationId}, иначе /my будет интерпретирован как ID)
+    @GetMapping
+    public ResponseEntity<List<RecommendationResponse>> getRecommendations(@PathVariable Long taskId) {
+        return ResponseEntity.ok(recommendationService.getRecommendationsByTaskId(taskId));
+    }
 
     @GetMapping("/my")
     public ResponseEntity<List<RecommendationResponse>> getMyRecommendations(
@@ -30,36 +37,6 @@ public class RecommendationController {
         return ResponseEntity.ok(recommendationService.getMyRecommendations(taskId, userDetails.getUser()));
     }
 
-    // Создать рекомендацию
-
-    @PostMapping
-    public ResponseEntity<RecommendationResponse> createRecommendation(
-            @PathVariable Long taskId,
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam Long suggestedUserId,
-            @RequestParam(required = false) String reason) {
-        RecommendationResponse created = recommendationService.createRecommendation(
-                taskId, userDetails.getUser(), suggestedUserId, reason);
-
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .path("/{recommendationId}")
-                .buildAndExpand(created.id())
-                .toUri();
-
-        return ResponseEntity.created(location).body(created);
-    }
-
-    // Получить рекомендации задачи
-
-    @GetMapping
-    public ResponseEntity<List<RecommendationResponse>> getRecommendations(
-            @PathVariable Long taskId) {
-        return ResponseEntity.ok(recommendationService.getRecommendationsByTaskId(taskId));
-    }
-
-    // Получить рекомендацию
-
     @GetMapping("/{recommendationId}")
     public ResponseEntity<RecommendationResponse> getRecommendation(
             @PathVariable Long taskId,
@@ -67,18 +44,36 @@ public class RecommendationController {
         return ResponseEntity.ok(recommendationService.getRecommendationById(taskId, recommendationId));
     }
 
-    // Принять рекомендацию
-
-    @PatchMapping("/{recommendationId}/accept")
-    public ResponseEntity<RecommendationResponse> acceptRecommendation(
-            @PathVariable Long taskId,
-            @PathVariable Long recommendationId) {
-        return ResponseEntity.ok(recommendationService.acceptRecommendation(taskId, recommendationId));
+    /** Подбор исполнителей по уровням (его же сможет вызывать сокет-чат). */
+    @PostMapping("/generate")
+    @PreAuthorize("@projectAccess.isTaskManager(#taskId, authentication)")
+    public ResponseEntity<List<RecommendationResponse>> generate(@PathVariable Long taskId) {
+        return ResponseEntity.ok(recommendationService.generate(taskId));
     }
 
-    // Отклонить рекомендацию
+    @PostMapping
+    @PreAuthorize("@projectAccess.isTaskManager(#taskId, authentication)")
+    public ResponseEntity<RecommendationResponse> createRecommendation(
+            @PathVariable Long taskId,
+            @Valid @RequestBody CreateRecommendationRequest request) {
+        RecommendationResponse created = recommendationService.createRecommendation(taskId, request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{recommendationId}").buildAndExpand(created.id()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @PatchMapping("/{recommendationId}/accept")
+    @PreAuthorize("@projectAccess.isTaskManager(#taskId, authentication)")
+    public ResponseEntity<RecommendationResponse> acceptRecommendation(
+            @PathVariable Long taskId,
+            @PathVariable Long recommendationId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(
+                recommendationService.acceptRecommendation(taskId, recommendationId, userDetails.getUser()));
+    }
 
     @PatchMapping("/{recommendationId}/reject")
+    @PreAuthorize("@projectAccess.isTaskManager(#taskId, authentication)")
     public ResponseEntity<RecommendationResponse> rejectRecommendation(
             @PathVariable Long taskId,
             @PathVariable Long recommendationId) {
