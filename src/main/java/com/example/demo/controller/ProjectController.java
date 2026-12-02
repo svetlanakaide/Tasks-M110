@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.dto.project.CreateProjectRequest;
 import com.example.demo.dto.project.ProjectResponse;
+import com.example.demo.dto.project.TransferOwnershipRequest;
 import com.example.demo.dto.project.UpdateProjectRequest;
 import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.ProjectService;
@@ -62,5 +63,13 @@ public class ProjectController {
     public ResponseEntity<Void> deleteProject(@PathVariable Long projectId) {
         projectService.deleteProject(projectId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{projectId}/owner")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ProjectResponse> transferOwnership(
+            @PathVariable Long projectId,
+            @Valid @RequestBody TransferOwnershipRequest request) {
+        return ResponseEntity.ok(projectService.transferOwnership(projectId, request));
     }
 }

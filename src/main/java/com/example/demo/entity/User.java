@@ -1,5 +1,6 @@
 package com.example.demo.entity;
 
+import com.example.demo.enums.ProjectRole;
 import com.example.demo.enums.SystemRole;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -8,6 +9,8 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -32,6 +35,12 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "system_role", nullable = false, length = 30)
     private SystemRole systemRole = SystemRole.USER;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "user_role", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "role", nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    private Set<ProjectRole> workRoles = new HashSet<>();
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

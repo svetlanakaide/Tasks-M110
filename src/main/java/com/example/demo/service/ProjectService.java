@@ -3,14 +3,17 @@ package com.example.demo.service;
 import com.example.demo.common.Errors;
 import com.example.demo.dto.project.CreateProjectRequest;
 import com.example.demo.dto.project.ProjectResponse;
+import com.example.demo.dto.project.TransferOwnershipRequest;
 import com.example.demo.dto.project.UpdateProjectRequest;
 import com.example.demo.entity.*;
 import com.example.demo.enums.ProjectRole;
 import com.example.demo.enums.StatusCategory;
 import com.example.demo.enums.SystemRole;
+import com.example.demo.event.ProjectEvent;
 import com.example.demo.mapper.Mapper;
 import com.example.demo.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,7 @@ public class ProjectService {
     private final ProjectMemberRepository memberRepository;
     private final TaskStatusRepository statusRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher events;
 
     private record DefaultStatus(String name, StatusCategory category) {}
 
@@ -100,5 +104,31 @@ public class ProjectService {
 
     private Project load(Long id) {
         return projectRepository.findById(id).orElseThrow(() -> Errors.notFound("Проект не найден"));
+    }
+
+    @Transactional
+    public ProjectResponse transferOwnership(Long projectId, TransferOwnershipRequest request) {
+        Project project = load(projectId);
+        User newOwner = userRepository.findById(request.userId())
+                .orElseThrow(() -> Errors.notFound("Пользователь не найден"));
+        if (newOwner.getSystemRole() != SystemRole.ADMIN) {
+            throw Errors.badRequest("Владельцем проекта может быть только администратор");
+        }
+        if (project.getOwner().getId().equals(newOwner.getId())) {
+            return Mapper.project(project);
+        }
+        ProjectMemberId id = new ProjectMemberId(projectId, newOwner.getId());
+        ProjectMember member = memberRepository.findById(id).orElseGet(() -> {
+            ProjectMember m = new ProjectMember();
+            m.setId(id);
+            m.setProject(project);
+            m.setUser(newOwner);
+            return m;
+        });
+        member.setRole(ProjectRole.PROJECT_MANAGER);
+        memberRepository.save(member);
+        project.setOwner(newOwner);
+        events.publishEvent(new ProjectEvent(projectId, "MEMBER_CHANGED", newOwner.getId()));
+        return Mapper.project(project);
     }
 }

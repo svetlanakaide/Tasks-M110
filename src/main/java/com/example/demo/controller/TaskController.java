@@ -77,6 +77,7 @@ public class TaskController {
         return ResponseEntity.ok(taskService.updateTaskStatus(projectId, taskId, userDetails.getUser(), request));
     }
 
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     @PatchMapping("/{taskId}/assignee")
     public ResponseEntity<TaskResponse> assignTask(
             @PathVariable Long projectId,
@@ -86,6 +87,7 @@ public class TaskController {
         return ResponseEntity.ok(taskService.assignTask(projectId, taskId, userDetails.getUser(), request));
     }
 
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     @PatchMapping("/{taskId}/sprint")
     public ResponseEntity<TaskResponse> moveTaskToSprint(
             @PathVariable Long projectId,
@@ -95,6 +97,7 @@ public class TaskController {
         return ResponseEntity.ok(taskService.moveTaskToSprint(projectId, taskId, userDetails.getUser(), request));
     }
 
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     @PatchMapping("/{taskId}/priority")
     public ResponseEntity<TaskResponse> updateTaskPriority(
             @PathVariable Long projectId,
@@ -104,6 +107,7 @@ public class TaskController {
         return ResponseEntity.ok(taskService.updateTaskPriority(projectId, taskId, userDetails.getUser(), request));
     }
 
+    @PreAuthorize("@projectAccess.isManager(#projectId, authentication)")
     @DeleteMapping("/{taskId}")
     public ResponseEntity<Void> deleteTask(
             @PathVariable Long projectId,

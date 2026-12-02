@@ -33,7 +33,6 @@ public class TaskService {
     private final ProjectAccess access;
     private final ApplicationEventPublisher events;
 
-    // ---------- чтение ----------
 
     @Transactional(readOnly = true)
     public List<TaskShortResponse> getProjectTasks(Long projectId, String status, Long sprintId,
@@ -63,8 +62,6 @@ public class TaskService {
         load(projectId, taskId);
         return historyService.getHistory(taskId);
     }
-
-    // ---------- создание ----------
 
     @Transactional
     public TaskResponse createTask(Long projectId, User actor, CreateTaskRequest request) {
@@ -107,8 +104,6 @@ public class TaskService {
         publish(projectId, "TASK_CREATED", task.getId());
         return Mapper.task(task);
     }
-
-    // ---------- изменение ----------
 
     @Transactional
     public TaskResponse updateTask(Long projectId, Long taskId, User actor, UpdateTaskRequest request) {
@@ -176,11 +171,9 @@ public class TaskService {
         return Mapper.task(task);
     }
 
-    /** assigneeId = null снимает исполнителя. */
     @Transactional
     public TaskResponse assignTask(Long projectId, Long taskId, User actor, AssignTaskRequest request) {
         Task task = load(projectId, taskId);
-        requireManager(roleOf(projectId, actor) == ProjectRole.PROJECT_MANAGER);
         User newAssignee = request.assigneeId() == null ? null : requireMemberUser(projectId, request.assigneeId());
         historyService.record(task, actor, "assignee",
                 task.getAssignee() == null ? null : task.getAssignee().getUsername(),
@@ -190,11 +183,9 @@ public class TaskService {
         return Mapper.task(task);
     }
 
-    /** sprintId = null возвращает задачу в бэклог. */
     @Transactional
     public TaskResponse moveTaskToSprint(Long projectId, Long taskId, User actor, MoveTaskToSprintRequest request) {
         Task task = load(projectId, taskId);
-        requireManager(roleOf(projectId, actor) == ProjectRole.PROJECT_MANAGER);
         applySprint(task, request.sprintId(), actor);
         publish(projectId, "TASK_UPDATED", taskId);
         return Mapper.task(task);
@@ -203,7 +194,6 @@ public class TaskService {
     @Transactional
     public TaskResponse updateTaskPriority(Long projectId, Long taskId, User actor, UpdateTaskPriorityRequest request) {
         Task task = load(projectId, taskId);
-        requireManager(roleOf(projectId, actor) == ProjectRole.PROJECT_MANAGER);
         applyPriority(task, request.priority(), actor);
         publish(projectId, "TASK_UPDATED", taskId);
         return Mapper.task(task);
@@ -212,7 +202,6 @@ public class TaskService {
     @Transactional
     public void deleteTask(Long projectId, Long taskId, User actor) {
         Task task = load(projectId, taskId);
-        requireManager(roleOf(projectId, actor) == ProjectRole.PROJECT_MANAGER);
         taskRepository.delete(task);
         publish(projectId, "TASK_DELETED", taskId);
     }

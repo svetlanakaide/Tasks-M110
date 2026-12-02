@@ -83,4 +83,21 @@ public class UserController {
     public ResponseEntity<List<UserSkillResponse>> getUserSkills(@PathVariable Long id) {
         return ResponseEntity.ok(userSkillService.getUserSkills(id));
     }
+
+    @GetMapping("/me/roles")
+    public ResponseEntity<UserRolesResponse> getMyRoles(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(userService.getRoles(userDetails.getUser().getId()));
+    }
+
+    @PutMapping("/me/roles")
+    public ResponseEntity<UserRolesResponse> updateMyRoles(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody UpdateMyRolesRequest request) {
+        return ResponseEntity.ok(userService.updateMyRoles(userDetails.getUser(), request));
+    }
+
+    @GetMapping("/{id}/roles")
+    public ResponseEntity<UserRolesResponse> getUserRoles(@PathVariable Long id) {
+        return ResponseEntity.ok(userService.getRoles(id));
+    }
 }

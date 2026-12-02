@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.example.demo.common.Errors;
 
 @Service
 public class AuthService {
@@ -41,11 +42,11 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByUsername(request.username())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken");
+            throw Errors.conflict("Username уже занят");
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
+            throw Errors.conflict("Email уже зарегистрирован");
         }
 
         User user = new User();
@@ -53,7 +54,6 @@ public class AuthService {
         user.setEmail(request.email());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
 
-        // Роль задаётся сервером, а не клиентом.
         user.setSystemRole(SystemRole.USER);
 
         return createAuthResponse(userRepository.save(user));
@@ -66,12 +66,11 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(request.username(), request.password())
             );
         } catch (AuthenticationException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw Errors.unauthorized("Неверный логин или пароль");
         }
 
         User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+                .orElseThrow(() -> Errors.unauthorized("Недействительный refresh-токен"));
 
         return createAuthResponse(user);
     }

@@ -9,6 +9,7 @@ import com.example.demo.entity.ProjectMember;
 import com.example.demo.entity.ProjectMemberId;
 import com.example.demo.entity.User;
 import com.example.demo.enums.ProjectRole;
+import com.example.demo.enums.SystemRole;
 import com.example.demo.event.ProjectEvent;
 import com.example.demo.mapper.Mapper;
 import com.example.demo.repository.*;
@@ -52,6 +53,21 @@ public class ProjectMemberService {
     @Transactional(readOnly = true)
     public List<ProjectMemberResponse> getMembers(Long projectId) {
         return memberRepository.findAllByProject_Id(projectId).stream().map(Mapper::member).toList();
+    }
+
+    private void requireRoleAllowed(User target, ProjectRole role) {
+        if (role == ProjectRole.PROJECT_MANAGER) {
+            if (target.getSystemRole() != SystemRole.ADMIN) {
+                throw Errors.badRequest("Роль project manager доступна только администраторам");
+            }
+            return;
+        }
+        if (target.getSystemRole() == SystemRole.ADMIN) {
+            throw Errors.badRequest("Администратор в проекте может быть только project manager'ом");
+        }
+        if (!target.getWorkRoles().contains(role)) {
+            throw Errors.badRequest("Пользователь не выбрал роль " + role + " в личном кабинете");
+        }
     }
 
     @Transactional(readOnly = true)
